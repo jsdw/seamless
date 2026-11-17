@@ -34,14 +34,22 @@ fn process_fields(
     fields: impl IntoIterator<Item = syn::Field>,
     named: bool,
 ) -> syn::Result<Vec<Field>> {
+    let fields: Vec<syn::Field> = fields.into_iter().collect();
+    let newtype = !named && fields.len() == 1;
     fields
         .into_iter()
-        .map(|f| process_field(f, named))
+        .map(|f| process_field(f, named, newtype))
         .collect()
 }
 
-fn process_field(field: syn::Field, named: bool) -> syn::Result<Field> {
+fn process_field(field: syn::Field, named: bool, newtype: bool) -> syn::Result<Field> {
     let attr_props = attrs::parse(&field.attrs)?;
+    if attr_props.skip && newtype {
+        return Err(syn::Error::new_spanned(
+            &field,
+            "#[api_body(skip)] can't be used on the only field of a newtype",
+        ));
+    }
     if attr_props.optional {
         if !named {
             return Err(syn::Error::new_spanned(
@@ -55,6 +63,12 @@ fn process_field(field: syn::Field, named: bool) -> syn::Result<Field> {
                 "the `optional` and `flatten` attrs cannot be used together",
             ));
         }
+    }
+    if attr_props.skip && (attr_props.optional || attr_props.flatten) {
+        return Err(syn::Error::new_spanned(
+            &field,
+            "the `skip` attr cannot be used with `optional` or `flatten`",
+        ));
     }
     Ok(Field { attr_props, field })
 }

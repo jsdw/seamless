@@ -117,7 +117,7 @@ pub fn parse_enum(e: syn::ItemEnum, attrs: Attrs) -> syn::Result<TokenStream2> {
             }
             // Named fields are merged with the tag:
             Fields::Named(fields) => {
-                let entries = fields.iter().map(|f| {
+                let entries = fields.iter().filter(|f| !f.attr_props.skip).map(|f| {
                     let name = wire_name(f.field.ident.as_ref().unwrap());
                     let info = quote_field(f);
                     quote! { keys.insert(#name.to_owned(), #info); }
@@ -189,7 +189,11 @@ pub fn parse_struct(s: syn::ItemStruct, attrs: Attrs) -> syn::Result<TokenStream
         }
         // Tuple structs (de)serialize to [val1, val2, ..]:
         Fields::Unnamed(fields) => {
-            let values = fields.iter().map(quote_field);
+            // Skipped fields are omitted from the serialized tuple too:
+            let values = fields
+                .iter()
+                .filter(|f| !f.attr_props.skip)
+                .map(quote_field);
             quote! {
                 impl #api::ApiBody for #ident {
                     fn api_body_info() -> #api::ApiBodyInfo {
@@ -207,7 +211,7 @@ pub fn parse_struct(s: syn::ItemStruct, attrs: Attrs) -> syn::Result<TokenStream
         // ApiBodyStruct for them, so that they can be flattened into other structs and used
         // in newtype enum variants.
         Fields::Named(fields) => {
-            let entries = fields.iter().map(|f| {
+            let entries = fields.iter().filter(|f| !f.attr_props.skip).map(|f| {
                 if f.attr_props.flatten {
                     // Merge the fields of the flattened struct into ours:
                     let ty = &f.field.ty;
@@ -322,6 +326,10 @@ fn replace_with_serde_attrs(field: &mut syn::Field, props: &attrs::Props) {
 
     if props.flatten {
         field.attrs.push(syn::parse_quote! { #[serde(flatten)] });
+    }
+
+    if props.skip {
+        field.attrs.push(syn::parse_quote! { #[serde(skip)] });
     }
 
     if props.optional {

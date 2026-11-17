@@ -1,0 +1,11 @@
+error: #[api_body(skip)] can't be used on the only field of a newtype
+ --> tests/api_body_compile_tests/17_skip_newtype.rs:2:12
+  |
+2 | struct Foo(#[api_body(skip)] usize);
+  |            ^^^^^^^^^^^^^^^^^^^^^^^
+
+error: #[api_body(skip)] can't be used on the only field of a newtype
+ --> tests/api_body_compile_tests/17_skip_newtype.rs:6:7
+  |
+6 |     A(#[api_body(skip)] Foo),
+  |       ^^^^^^^^^^^^^^^^^^^^^

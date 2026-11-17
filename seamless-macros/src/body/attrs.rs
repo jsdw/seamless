@@ -4,6 +4,7 @@ pub struct Props {
     pub tag: Option<String>,
     pub flatten: bool,
     pub optional: bool,
+    pub skip: bool,
 }
 
 pub const NAME: &str = "api_body";
@@ -43,6 +44,8 @@ pub fn parse(attrs: &[syn::Attribute]) -> syn::Result<Props> {
                 props.flatten = true;
             } else if path.is_ident("optional") {
                 props.optional = true;
+            } else if path.is_ident("skip") {
+                props.skip = true;
             } else {
                 return Err(syn::Error::new_spanned(path, "unrecognized attribute"));
             }

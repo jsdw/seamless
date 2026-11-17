@@ -22,6 +22,9 @@ use proc_macro::TokenStream;
 /// - `#[api_body(optional)]`: Used on a field of type `Option<T>`, this will skip serializing
 ///   the field if the value is `None`, and return the type info `ApiBodyType::Optional` so
 ///   that clients can properly type this.
+/// - `#[api_body(skip)]`: Used on a field, this works the same as `#[serde(skip)]` would; the
+///   field is never serialized, is set to its `Default` value when deserializing, and is left
+///   out of the type info. It can't be used on the only field of a newtype struct or variant.
 ///
 /// # Notes
 ///

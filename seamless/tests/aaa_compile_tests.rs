@@ -25,6 +25,8 @@ fn compile_tests() {
     t.compile_fail("tests/api_body_compile_tests/14_optional_flatten.rs");
     t.compile_fail("tests/api_body_compile_tests/15_enum_flatten.rs");
     t.pass("tests/api_body_compile_tests/16_optional_alias.rs");
+    t.compile_fail("tests/api_body_compile_tests/17_skip_newtype.rs");
+    t.compile_fail("tests/api_body_compile_tests/18_skip_with_other_attrs.rs");
 
     /* api_error */
 

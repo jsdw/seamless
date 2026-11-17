@@ -647,6 +647,106 @@ fn optional_deserialize_only() {
     assert_eq!(foo.a, Some(1));
 }
 
+#[test]
+fn skipped_struct_fields() {
+    #[ApiBody]
+    #[derive(Debug, PartialEq)]
+    struct Foo {
+        a: usize,
+        #[api_body(skip)]
+        b: NotApiBody,
+    }
+
+    // Doesn't implement ApiBody or Serialize/Deserialize; skipped fields needn't.
+    #[derive(Debug, Default, PartialEq)]
+    struct NotApiBody(u8);
+
+    assert_eq!(
+        Foo::api_body_info(),
+        info(ApiBodyType::Object {
+            keys: map! {
+                s("a") => info(ApiBodyType::Number)
+            }
+        })
+    );
+
+    assert_eq!(
+        to_json_value(Foo {
+            a: 1,
+            b: NotApiBody(5)
+        }),
+        serde_json::json!({ "a": 1 })
+    );
+
+    // Skipped fields are set to their default value, even if present in the JSON:
+    let foo: Foo = serde_json::from_value(serde_json::json!({ "a": 1, "b": 2 })).unwrap();
+    assert_eq!(
+        foo,
+        Foo {
+            a: 1,
+            b: NotApiBody(0)
+        }
+    );
+}
+
+#[test]
+fn skipped_tuple_struct_fields() {
+    #[ApiBody]
+    #[derive(Debug, PartialEq)]
+    struct Foo(usize, #[api_body(skip)] String, bool);
+
+    assert_eq!(
+        Foo::api_body_info(),
+        info(ApiBodyType::TupleOf {
+            values: vec![info(ApiBodyType::Number), info(ApiBodyType::Boolean)]
+        })
+    );
+
+    assert_eq!(
+        to_json_value(Foo(1, s("hi"), true)),
+        serde_json::json!([1, true])
+    );
+
+    let foo: Foo = serde_json::from_value(serde_json::json!([1, true])).unwrap();
+    assert_eq!(foo, Foo(1, s(""), true));
+}
+
+#[test]
+fn skipped_enum_fields() {
+    #[ApiBody]
+    #[derive(Debug, PartialEq)]
+    enum Foo {
+        A {
+            a: usize,
+            #[api_body(skip)]
+            b: String,
+        },
+    }
+
+    assert_eq!(
+        Foo::api_body_info(),
+        info(ApiBodyType::OneOf {
+            values: vec![info(ApiBodyType::Object {
+                keys: map! {
+                    s("kind") => ApiBodyInfo {
+                        description: s("Variant tag"),
+                        ty: ApiBodyType::StringLiteral { literal: s("A") }
+                    },
+                    s("a") => info(ApiBodyType::Number)
+                }
+            })]
+        })
+    );
+
+    assert_eq!(
+        to_json_value(Foo::A { a: 1, b: s("hi") }),
+        serde_json::json!({ "kind": "A", "a": 1 })
+    );
+
+    let foo: Foo = serde_json::from_value(serde_json::json!({ "kind": "A", "a": 1 })).unwrap();
+    assert_eq!(foo, Foo::A { a: 1, b: s("") });
+}
+
 fn info(ty: ApiBodyType) -> ApiBodyInfo {
     ApiBodyInfo {
         description: s(""),

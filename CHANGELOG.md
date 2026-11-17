@@ -1,3 +1,7 @@
+# 0.17.0
+
+- Add `#[api_body(skip)]` for fields in `ApiBody` structs and enum variants. It works like `#[serde(skip)]`: the field is never serialized, is set to its `Default` value when deserializing, and is left out of the `ApiBodyInfo`.
+
 # 0.16.0
 
 - **Breaking:** `seamless_ts::generate()` now takes the `Vec<RouteInfo>` describing an API (ie the result of `Api::info()`) directly, rather than the JSON serialized form of it. The previous behaviour, which takes a JSON `&str`, is available as `seamless_ts::generate_from_str()`.

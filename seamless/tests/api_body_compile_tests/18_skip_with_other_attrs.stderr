@@ -1,0 +1,13 @@
+error: the `skip` attr cannot be used with `optional` or `flatten`
+ --> tests/api_body_compile_tests/18_skip_with_other_attrs.rs:3:5
+  |
+3 | /     #[api_body(skip, optional)]
+4 | |     bar: Option<usize>,
+  | |______________________^
+
+error: the `skip` attr cannot be used with `optional` or `flatten`
+  --> tests/api_body_compile_tests/18_skip_with_other_attrs.rs:9:5
+   |
+ 9 | /     #[api_body(skip, flatten)]
+10 | |     lark: Foo,
+   | |_____________^
